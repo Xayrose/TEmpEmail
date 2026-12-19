@@ -36,24 +36,8 @@ async def req(method,path,token=None,payload=None,params=None):
         if r.status>=400:raise RuntimeError(str((d.get("detail") or d.get("message")) if isinstance(d,dict) else d or "Mail.tm error"))
         return d
 async def domains():
-    found=[]
-    for provider,base in (("mailtm","https://api.mail.tm"),("mailgw","https://api.mail.gw")):
-        try:
-            found.extend((domain,provider) for domain in await providers.hydra_domains(session,base))
-        except Exception as e:
-            print(f"{provider} domains error: {e}",flush=True)
-    try:
-        data,_=await providers.request(session,"GET","https://www.1secmail.com/api/v1/",params={"action":"getDomainList"})
-        if isinstance(data,list):
-            found.extend((str(domain).strip().lower().lstrip("@"),"1secmail") for domain in data if isinstance(domain,str) and domain.strip())
-    except Exception as e:
-        print(f"1secmail domains error: {e}",flush=True)
-    # NenzMail provisions a random address without a domain-selection step.
-    found.append(("nenzmail","nenzmail"))
-    unique={}
-    for domain,provider in found:
-        unique.setdefault(domain,provider)
-    return list(unique.items())
+    # Only advertise the provider selected for the stable deployment path.
+    return [("guerrilla","guerrilla")]
 
 async def create(uid,username,provider,domain):
     address,meta,lifetime=await providers.create(provider,"",domain,session)
@@ -145,7 +129,7 @@ async def domain_cb(c):
         available=await domains()
         if selected=="random":
             if not available: raise RuntimeError("Сейчас нет доступных доменов")
-            preferred=[x for x in available if x[1]=="nenzmail"]
+            preferred=[x for x in available if x[1]=="guerrilla"]
             domain,provider=secrets.choice(preferred or available)
         else:
             match=next(((domain,provider) for domain,provider in available if domain==selected),None)
