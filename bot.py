@@ -48,6 +48,8 @@ async def domains():
             found.extend((str(domain).strip().lower().lstrip("@"),"1secmail") for domain in data if isinstance(domain,str) and domain.strip())
     except Exception as e:
         print(f"1secmail domains error: {e}",flush=True)
+    # NenzMail provisions a random address without a domain-selection step.
+    found.append(("nenzmail","nenzmail"))
     unique={}
     for domain,provider in found:
         unique.setdefault(domain,provider)
