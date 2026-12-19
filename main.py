@@ -191,31 +191,10 @@ async def hydra_domain_list(base_url, source):
     return result
 
 async def available_domain_sources():
-    found=[]
-    # Каждый источник обрабатывается независимо: сбой одного не блокирует остальные.
-    for source,base in (("mailtm","https://api.mail.tm"),("mailgw","https://api.mail.gw")):
-        try:
-            found.extend((d,source) for d in await hydra_domain_list(base,source))
-        except Exception as e:
-            print(f"{source} domains error:",e)
-    try:
-        data,_=await providers.request(http,"GET","https://www.1secmail.com/api/v1/",params={"action":"getDomainList"})
-        if isinstance(data,dict):
-            data=data.get("domains") or data.get("data") or []
-        domains_1s=[str(x).strip().lower().lstrip("@") for x in data if isinstance(x,str) and x.strip()] if isinstance(data,list) else []
-        print(f"1secmail domains: {len(domains_1s)}")
-        found.extend((d,"1secmail") for d in domains_1s)
-    except Exception as e:
-        print("1secmail domains error:",e)
-    # NenzMail creates its own address and does not expose a domain list.
-    found.append(("nenzmail","nenzmail"))
-    # Оставляем первый рабочий источник для каждого домена.
-    unique={}
-    for domain,source in found:
-        if domain=="nenzmail" or re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}",domain):
-            unique.setdefault(domain,source)
-    print("Total unique domains:",len(unique))
-    return list(unique.items())
+    # Mail.tm is returning HTTP 403 from Render; Mail.gw and 1secmail
+    # fail at network/TLS level. Use the documented Guerrilla Mail API
+    # directly instead of advertising providers that cannot create inboxes.
+    return [("guerrilla","guerrilla")]
 
 @app.get("/api/domains")
 async def get_domains(authorization:str|None=Header(default=None)):
@@ -239,7 +218,7 @@ async def create(req:Create,authorization:str|None=Header(default=None)):
         if not sources: raise ValueError("Список доменов временно недоступен")
         if req.domain in ("","random"):
             # Prefer NenzMail while Mail.tm is returning HTTP 403 from Render.
-            preferred=[x for x in sources if x[1]=="nenzmail"]
+            preferred=[x for x in sources if x[1]=="guerrilla"]
             domain,provider=secrets.choice(preferred or sources)
         else:
             match=next(((d,p) for d,p in sources if d==req.domain),None)
