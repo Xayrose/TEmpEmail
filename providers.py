@@ -106,6 +106,12 @@ async def create(provider, name, domain, session):
         dom = secrets.choice(ds) if domain in ("","random") else domain
         if dom not in ds: raise ValueError("Домен 1secmail недоступен")
         return local+"@"+dom, {"login":local,"domain":dom}, 3600
+    if provider=="nenzmail":
+        data,_=await request(session,"POST","https://api.nenzmail.com/api/inbox/create")
+        address=str(data.get("email") or data.get("address") or "").strip().lower()
+        if not address or "@" not in address:
+            raise RuntimeError("NenzMail не вернул корректный адрес")
+        return address, {"address":address}, min(int(data.get("ttl") or 3600),3600)
     if provider == "guerrilla":
         import secrets, string
         params={"f":"get_email_address","ip":"127.0.0.1","agent":"TEMPMAIL Telegram","lang":"en"}
@@ -130,6 +136,15 @@ async def messages(provider,address,meta,session):
     if provider=="1secmail":
         data,_=await request(session,"GET","https://www.1secmail.com/api/v1/",params={"action":"getMessages","login":meta["login"],"domain":meta["domain"]})
         return [{"id":str(m["id"]),"subject":m.get("subject") or "(без темы)","from":m.get("from","?"),"intro":m.get("subject",""),"created":m.get("date","")} for m in data]
+    if provider=="nenzmail":
+        url="https://api.nenzmail.com/api/inbox/"+quote(address,safe="")+"/emails"
+        data,_=await request(session,"GET",url)
+        items=data if isinstance(data,list) else data.get("emails") or data.get("messages") or data.get("data") or []
+        return [{"id":str(x.get("id")),"subject":x.get("subject") or "(без темы)","from":x.get("from") or x.get("sender") or "?","intro":x.get("text") or x.get("preview") or x.get("snippet") or x.get("subject") or "","created":x.get("date") or x.get("createdAt") or ""} for x in items if isinstance(x,dict) and x.get("id") is not None]
+    if provider=="nenzmail":
+        m,_=await request(session,"GET","https://api.nenzmail.com/api/email/"+quote(str(message_id),safe=""))
+        body=m.get("text") or html_to_text(m.get("html") or m.get("body")) or "Нет текстовой версии письма."
+        return {"id":str(m.get("id") or message_id),"subject":m.get("subject") or "(без темы)","from":m.get("from") or m.get("sender") or "?","created":m.get("date") or m.get("createdAt") or "","text":body}
     if provider=="guerrilla":
         data,_=await request(session,"GET","https://api.guerrillamail.com/ajax.php",params={"f":"check_email","seq":meta.get("seq",0),"ip":"127.0.0.1","agent":"TEMPMAIL Telegram","sid_token":meta["sid"]},headers={"Cookie":"PHPSESSID="+meta["sid"]})
         items=data.get("list",[])
@@ -154,5 +169,7 @@ async def delete(provider, meta, session):
     if provider in ("mailtm","mailgw"):
         base=meta.get("base_url","https://api.mail.gw" if provider=="mailgw" else "https://api.mail.tm")
         await request(session,"DELETE",base+f"/accounts/{quote(str(meta['api_id']),safe='')}",headers={"Authorization":"Bearer "+meta["token"]})
+    elif provider=="nenzmail":
+        await request(session,"DELETE","https://api.nenzmail.com/api/inbox/"+quote(str(meta.get("address","")),safe=""))
     elif provider=="guerrilla":
         await request(session,"GET","https://api.guerrillamail.com/ajax.php",params={"f":"forget_me","email_addr":meta.get("address",""),"ip":"127.0.0.1","agent":"TEMPMAIL Telegram","sid_token":meta["sid"]},headers={"Cookie":"PHPSESSID="+meta["sid"]})
