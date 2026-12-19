@@ -47,10 +47,26 @@ def sender_address(value):
     return "?"
 
 async def request(session, method, url, *, params=None, json_body=None, headers=None):
-    async with session.request(method, url, params=params, json=json_body, headers=headers) as r:
-        data = await r.json(content_type=None) if r.status != 204 else {}
+    # A descriptive User-Agent and explicit JSON headers improve compatibility
+    # with providers that reject generic aiohttp clients.
+    request_headers = {
+        "Accept": "application/json",
+        "User-Agent": "TEMPmail/1.0 (https://github.com/Xayrose/TEmpEmail)",
+    }
+    if headers:
+        request_headers.update(headers)
+    async with session.request(method, url, params=params, json=json_body, headers=request_headers) as r:
+        raw = await r.text()
+        if r.status == 204:
+            data = {}
+        else:
+            try:
+                data = json.loads(raw) if raw else {}
+            except json.JSONDecodeError:
+                data = {"response": raw[:500]}
         if r.status >= 400:
-            raise RuntimeError(f"Почтовый сервис вернул HTTP {r.status}: {data}")
+            detail = data.get("detail") or data.get("message") or data.get("title") or data
+            raise RuntimeError(f"Почтовый сервис вернул HTTP {r.status}: {detail}")
         return data, dict(r.headers)
 
 async def hydra_domains(session, base_url):
