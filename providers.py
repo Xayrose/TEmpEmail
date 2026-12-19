@@ -141,10 +141,6 @@ async def messages(provider,address,meta,session):
         data,_=await request(session,"GET",url)
         items=data if isinstance(data,list) else data.get("emails") or data.get("messages") or data.get("data") or []
         return [{"id":str(x.get("id")),"subject":x.get("subject") or "(без темы)","from":x.get("from") or x.get("sender") or "?","intro":x.get("text") or x.get("preview") or x.get("snippet") or x.get("subject") or "","created":x.get("date") or x.get("createdAt") or ""} for x in items if isinstance(x,dict) and x.get("id") is not None]
-    if provider=="nenzmail":
-        m,_=await request(session,"GET","https://api.nenzmail.com/api/email/"+quote(str(message_id),safe=""))
-        body=m.get("text") or html_to_text(m.get("html") or m.get("body")) or "Нет текстовой версии письма."
-        return {"id":str(m.get("id") or message_id),"subject":m.get("subject") or "(без темы)","from":m.get("from") or m.get("sender") or "?","created":m.get("date") or m.get("createdAt") or "","text":body}
     if provider=="guerrilla":
         data,_=await request(session,"GET","https://api.guerrillamail.com/ajax.php",params={"f":"check_email","seq":meta.get("seq",0),"ip":"127.0.0.1","agent":"TEMPMAIL Telegram","sid_token":meta["sid"]},headers={"Cookie":"PHPSESSID="+meta["sid"]})
         items=data.get("list",[])
@@ -153,6 +149,10 @@ async def messages(provider,address,meta,session):
     return []
 
 async def read(provider,address,meta,message_id,session):
+    if provider=="nenzmail":
+        m,_=await request(session,"GET","https://api.nenzmail.com/api/email/"+quote(str(message_id),safe=""))
+        body=m.get("text") or html_to_text(m.get("html") or m.get("body")) or "Нет текстовой версии письма."
+        return {"id":str(m.get("id") or message_id),"subject":m.get("subject") or "(без темы)","from":m.get("from") or m.get("sender") or "?","created":m.get("date") or m.get("createdAt") or "","text":body}
     if provider in ("mailtm","mailgw"):
         base=meta.get("base_url","https://api.mail.gw" if provider=="mailgw" else "https://api.mail.tm")
         m,_=await request(session,"GET",base+f"/messages/{quote(str(message_id),safe='')}",headers={"Authorization":"Bearer "+meta["token"]})
