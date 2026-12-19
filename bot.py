@@ -145,7 +145,7 @@ async def domain_cb(c):
         available=await domains()
         if selected=="random":
             if not available: raise RuntimeError("Сейчас нет доступных доменов")
-            preferred=[x for x in available if x[1]=="mailtm"]
+            preferred=[x for x in available if x[1]=="nenzmail"]
             domain,provider=secrets.choice(preferred or available)
         else:
             match=next(((domain,provider) for domain,provider in available if domain==selected),None)
