@@ -159,7 +159,7 @@ async def me(authorization:str|None=Header(default=None)):
 @app.get("/api/providers")
 async def get_providers(authorization:str|None=Header(default=None)):
     user(authorization)
-    return {"providers":[{"id":"mailtm","name":"Mail.tm"},{"id":"mailgw","name":"Mail.gw"},{"id":"1secmail","name":"1secmail"},{"id":"guerrilla","name":"Guerrilla Mail"}]}
+    return {"providers":[{"id":"mailtm","name":"Mail.tm"},{"id":"mailgw","name":"Mail.gw"},{"id":"1secmail","name":"1secmail"},{"id":"nenzmail","name":"NenzMail"},{"id":"guerrilla","name":"Guerrilla Mail"}]}
 def providers_members(data):
     if isinstance(data,list): return data
     if isinstance(data,dict):
