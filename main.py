@@ -212,7 +212,7 @@ async def available_domain_sources():
     # Оставляем первый рабочий источник для каждого домена.
     unique={}
     for domain,source in found:
-        if re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}",domain):
+        if domain=="nenzmail" or re.fullmatch(r"[a-z0-9.-]+\.[a-z]{2,}",domain):
             unique.setdefault(domain,source)
     print("Total unique domains:",len(unique))
     return list(unique.items())
@@ -238,8 +238,8 @@ async def create(req:Create,authorization:str|None=Header(default=None)):
         sources=await available_domain_sources()
         if not sources: raise ValueError("Список доменов временно недоступен")
         if req.domain in ("","random"):
-            # Prefer Mail.tm; fall back only when it has no advertised domains.
-            preferred=[x for x in sources if x[1]=="mailtm"]
+            # Prefer NenzMail while Mail.tm is returning HTTP 403 from Render.
+            preferred=[x for x in sources if x[1]=="nenzmail"]
             domain,provider=secrets.choice(preferred or sources)
         else:
             match=next(((d,p) for d,p in sources if d==req.domain),None)
