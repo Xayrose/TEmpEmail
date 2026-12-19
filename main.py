@@ -236,7 +236,9 @@ async def create(req:Create,authorization:str|None=Header(default=None)):
         sources=await available_domain_sources()
         if not sources: raise ValueError("Список доменов временно недоступен")
         if req.domain in ("","random"):
-            domain,provider=secrets.choice(sources)
+            # Prefer Mail.tm; fall back only when it has no advertised domains.
+            preferred=[x for x in sources if x[1]=="mailtm"]
+            domain,provider=secrets.choice(preferred or sources)
         else:
             match=next(((d,p) for d,p in sources if d==req.domain),None)
             if not match: raise ValueError("Этот домен больше недоступен. Обновите список.")
