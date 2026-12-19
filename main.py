@@ -207,6 +207,8 @@ async def available_domain_sources():
         found.extend((d,"1secmail") for d in domains_1s)
     except Exception as e:
         print("1secmail domains error:",e)
+    # NenzMail creates its own address and does not expose a domain list.
+    found.append(("nenzmail","nenzmail"))
     # Оставляем первый рабочий источник для каждого домена.
     unique={}
     for domain,source in found:
