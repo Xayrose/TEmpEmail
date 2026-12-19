@@ -62,7 +62,7 @@ def verify(raw):
         stamp=int(p.get("auth_date","0"))
         if abs(int(time.time())-stamp)>86400: raise ValueError()
         check="\n".join(f"{k}={v}" for k,v in sorted(p.items()))
-        secret=hmac.new(b"WebAppData",BOT_TOKEN.encode(),hashlib.sha256).digest()
+        secret=hmac.new(BOT_TOKEN.encode(),b"WebAppData",hashlib.sha256).digest()
         expected=hmac.new(secret,check.encode(),hashlib.sha256).hexdigest()
         if not hmac.compare_digest(expected,received): raise ValueError()
         u=json.loads(p["user"])
